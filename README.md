@@ -12,6 +12,12 @@ Create a room, share its invite link with a friend, and add an embeddable YouTub
 
 A mobile-first two-person music listening room. Create a room, share its invite code, and listen together with YouTube's official embedded player. A shared queue, play/pause/seek/skip, and chat synchronize through a Cloudflare Worker and D1 database.
 
+## GitHub Pages frontend
+
+The public frontend is available in `docs/index.html`. Enable GitHub Pages in **Settings → Pages → Deploy from a branch**, choose `main` and `/docs`, then save. Once GitHub finishes publishing, open **https://sinyibong3-code.github.io/insync/**.
+
+GitHub Pages serves the frontend only. It connects to the existing inSync room API at the original hosting URL so that room membership, playback and chat remain synchronized across both addresses. If you fork this project and use your own deployment, change the API URL in `docs/index.html` and the allowed Pages origin in `worker/index.js`.
+
 ## Run your own instance
 
 Requires Node.js 24+, npm, and a Cloudflare account for hosting.
