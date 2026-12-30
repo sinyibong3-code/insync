@@ -1,5 +1,6 @@
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
 const err=(message,status=400)=>json({error:message},status);
+const pagesOrigin='https://sinyibong3-code.github.io';
 const token=()=>crypto.randomUUID()+crypto.randomUUID();
 const makeCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(10)),x=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%32]).join('');
 const trim=(v,max)=>typeof v==='string'?v.trim().slice(0,max):'';
@@ -8,7 +9,7 @@ function advance(s,now){s.current=s.queue.shift()||null;s.position=0;s.changed=n
 async function api(req,env){
  if(req.method!=='POST')return err('Method not allowed',405);
  if(!env.DB)return err('Room storage unavailable.',503);
- if(req.headers.get('origin')&&req.headers.get('origin')!==new URL(req.url).origin)return err('Invalid origin',403);
+ if(req.headers.get('origin')&&req.headers.get('origin')!==new URL(req.url).origin&&req.headers.get('origin')!==pagesOrigin)return err('Invalid origin',403);
  let b;try{const raw=await req.text();if(raw.length>12000)return err('Request too large',413);b=JSON.parse(raw);}catch{return err('Invalid request');}
  if(!b||typeof b!=='object')return err('Invalid request');
  const now=Date.now(),action=b.action, name=trim(b.name,24),code=trim(b.code,10).toUpperCase(),secret=trim(b.token,100);
@@ -61,7 +62,15 @@ async function api(req,env){
 export default {async fetch(req,env){
  const url=new URL(req.url);
  try{
- if(url.pathname==='/api/room')return await api(req,env);
+ if(url.pathname==='/api/room'){
+  const fromPages=req.headers.get('origin')===pagesOrigin;
+  const cors={'Access-Control-Allow-Origin':pagesOrigin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'600','Vary':'Origin'};
+  if(req.method==='OPTIONS')return fromPages?new Response(null,{status:204,headers:cors}):err('Invalid origin',403);
+  let response;
+  try{response=await api(req,env)}catch(e){console.error(e);response=err('Server unavailable. Please try again.',500)}
+  if(fromPages){const headers=new Headers(response.headers);for(const [k,v] of Object.entries(cors))headers.set(k,v);return new Response(response.body,{status:response.status,headers})}
+  return response;
+ }
  if(url.pathname!=='/')return new Response('Not found',{status:404});
  return new Response(page,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'strict-origin-when-cross-origin'}});
  }catch(e){console.error(e);return err('Server unavailable. Please try again.',500);}
@@ -94,7 +103,7 @@ main{max-width:1160px;margin:auto;padding:22px 24px 48px}.lobby{display:grid;gri
 <section class="card"><div class="panel-head"><h3>Private chat</h3><span class="small">Room members only</span></div><div class="messages" id="messages" role="log" aria-live="polite"></div><form class="chat-form" id="chatForm"><input id="message" maxlength="500" placeholder="Say something…" aria-label="Message" required><button class="primary" type="submit" aria-label="Send message">↑</button></form></section>
 </div></div>
 </section>
-<details class="info"><summary>How playback and privacy work</summary><p>inSync synchronizes the visible YouTube embedded player approximately every 1–2 seconds. Each listener must enable playback manually; use the room controls to avoid drifting. Links that block embedding, require regional access or are unavailable will not play. A YouTube Music link may work when its underlying video is embeddable, but inSync cannot connect to or control the native YouTube Music app or use its audio-only, background-play or Premium features. Ads, buffering and device restrictions may cause differences.</p><p>Rooms accept up to two active listeners and expire after 24 hours of inactivity. Anyone with the code and an available seat can join. Chat is access-controlled, not end-to-end encrypted; avoid sensitive information. Website access depends on the hosting configuration.</p></details>
+<details class="info"><summary>How playback and privacy work</summary><p>inSync synchronizes the visible YouTube embedded player approximately every 1–2 seconds. Each listener must enable playback manually; use the room controls to avoid drifting. Links that block embedding, require regional access or are unavailable will not play. A YouTube Music link may work when its underlying video is embeddable, but inSync cannot connect to or control the native YouTube Music app or use its audio-only, background-play or Premium features. Ads, buffering and device restrictions may cause differences.</p><p>Rooms accept up to two active listeners and expire after 24 hours of inactivity. Anyone with the code and an available seat can join. Chat is access-controlled, not end-to-end encrypted; avoid sensitive information. Website access is public; room codes limit membership.</p></details>
 </main><div id="toast" class="toast" role="status" hidden></div>
 <script>
 const $=id=>document.getElementById(id);
