@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import worker from '../worker/index.js';
+const db=new DatabaseSync(':memory:');db.exec(readFileSync('drizzle/0000_rooms.sql','utf8'));
+const env={DB:{prepare(sql){return {bind(...params){return {async first(){return db.prepare(sql).get(...params)},async run(){return {meta:{changes:db.prepare(sql).run(...params).changes}}}}}}}}};
+async function call(action,data={},expected=200){const r=await worker.fetch(new Request('https://example.com/api/room',{method:'POST',body:JSON.stringify({action,...data})}),env);assert.equal(r.status,expected,await r.clone().text());return r.json()}
+const a=await call('create',{name:'Alex'});const code=a.room.code;const A={code,token:a.token};
+const b=await call('join',{code,name:'Jamie'});const B={code,token:b.token};
+assert.equal(b.room.members.length,2);assert(!JSON.stringify(b.room).includes(a.token));
+await call('join',{code,name:'Visitor'},409);
+await call('poll',{code,token:'invalid'},403);
+await call('add',{...A,video:'abcdefghijk',title:'Test A'});
+await call('add',{...B,video:'ABCDEFGHIJK',title:'Test B'});
+let r=(await call('poll',B)).room;assert.equal(r.current.title,'Test A');assert.equal(r.queue[0].title,'Test B');
+await call('play',{...A,track:r.current.id,position:12});r=(await call('poll',B)).room;assert.equal(r.playing,true);assert.equal(r.position,12);
+await call('pause',{...B,track:r.current.id,position:15});r=(await call('poll',A)).room;assert.equal(r.playing,false);assert.equal(r.position,15);
+await call('chat',{...B,message:'hello'});assert.equal((await call('poll',A)).room.messages[0].text,'hello');
+await call('skip',{...B,track:r.current.id});r=(await call('poll',A)).room;assert.equal(r.current.title,'Test B');assert.equal(r.queue.length,0);
+await call('leave',B);assert.equal((await call('poll',A)).room.members.length,1);await call('poll',B,403);
+let html=await (await worker.fetch(new Request('https://example.com/'),env)).text();
+const js=html.match(/<script>([\s\S]*)<\/script>/)[1];new Function(js);assert(html.includes('inSync'));
+console.log('Passed: create, join, capacity, access, queue, playback state, chat, skip, leave, client syntax.');
