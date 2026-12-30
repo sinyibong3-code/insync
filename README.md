@@ -4,7 +4,7 @@ Listen to music with your bestie.
 
 Different places. Same song.
 
-## [♪ Open inSync](https://insync-listening-room.frizzypage65.chatgpt.site)
+## [♪ Open inSync](https://sinyibong3-code.github.io/insync/)
 
 **Live app · No installation required**
 
@@ -14,9 +14,9 @@ A mobile-first two-person music listening room. Create a room, share its invite 
 
 ## GitHub Pages frontend
 
-The public frontend is available in `docs/index.html`. Enable GitHub Pages in **Settings → Pages → Deploy from a branch**, choose `main` and `/docs`, then save. Once GitHub finishes publishing, open **https://sinyibong3-code.github.io/insync/**.
+The public frontend is available at `index.html` (and `docs/index.html` for the optional `/docs` publishing source). The GitHub Pages site uses the `main` branch. Open **https://sinyibong3-code.github.io/insync/**. The [original hosted app](https://insync-listening-room.frizzypage65.chatgpt.site/) remains available as a fallback.
 
-GitHub Pages serves the frontend only. It connects to the existing inSync room API at the original hosting URL so that room membership, playback and chat remain synchronized across both addresses. If you fork this project and use your own deployment, change the API URL in `docs/index.html` and the allowed Pages origin in `worker/index.js`.
+GitHub Pages serves the frontend only. It connects to the existing inSync room API at the original hosting URL so that room membership, playback and chat remain synchronized across both addresses. If you fork this project and use your own deployment, change the API URL in `index.html` and `docs/index.html` and the allowed Pages origin in `worker/index.js`.
 
 ## Run your own instance
 
