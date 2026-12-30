@@ -4,6 +4,12 @@ Listen to music with your bestie.
 
 Different places. Same song.
 
+## [♪ Open inSync](https://insync-listening-room.frizzypage65.chatgpt.site)
+
+**Live app · No installation required**
+
+Create a room, share its invite link with a friend, and add an embeddable YouTube or YouTube Music video to listen together.
+
 A mobile-first two-person music listening room. Create a room, share its invite code, and listen together with YouTube's official embedded player. A shared queue, play/pause/seek/skip, and chat synchronize through a Cloudflare Worker and D1 database.
 
 ## Run your own instance
