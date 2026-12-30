@@ -21,3 +21,12 @@ await call('leave',B);assert.equal((await call('poll',A)).room.members.length,1)
 let html=await (await worker.fetch(new Request('https://example.com/'),env)).text();
 const js=html.match(/<script>([\s\S]*)<\/script>/)[1];new Function(js);assert(html.includes('inSync'));
 console.log('Passed: create, join, capacity, access, queue, playback state, chat, skip, leave, client syntax.');
+const endpoint='https://example.com/api/room';
+const pagesOrigin='https://sinyibong3-code.github.io';
+let pre=await worker.fetch(new Request(endpoint,{method:'OPTIONS',headers:{Origin:pagesOrigin,'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'content-type'}}),env);
+assert.equal(pre.status,204);assert.equal(pre.headers.get('access-control-allow-origin'),pagesOrigin);
+let cross=await worker.fetch(new Request(endpoint,{method:'POST',headers:{Origin:pagesOrigin,'Content-Type':'application/json'},body:JSON.stringify({action:'poll',...A})}),env);
+assert.equal(cross.status,200);assert.equal(cross.headers.get('access-control-allow-origin'),pagesOrigin);
+let bad=await worker.fetch(new Request(endpoint,{method:'POST',headers:{Origin:'https://untrusted.example'},body:JSON.stringify({action:'poll',...A})}),env);
+assert.equal(bad.status,403);assert.equal(bad.headers.get('access-control-allow-origin'),null);
+console.log('Passed GitHub Pages origin allowlist and CORS preflight tests.');
